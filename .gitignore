@@ -1,3 +1,6 @@
-/MetalCrack_Dataset/
 /.venv/
 /__pycache__/
+/MetalCrack_Dataset/images/train/*
+/MetalCrack_Dataset/images/val/*
+/MetalCrack_Dataset/masks/train/*
+/MetalCrack_Dataset/masks/val/*

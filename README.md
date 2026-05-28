@@ -14,20 +14,24 @@ This project provides an end-to-end pipeline for:
 
 ```
 .
-├── metal_resnet+unet.ipynb        # Main training notebook for the UNet model
-├── crack_analysis.py              # Core analysis functions
-├── mask_generator.py              # Mask generation utilities
-├── requirements.txt               # Python dependencies
+├── metal_resnet/                  # Core Python package
+│   ├── __init__.py               # Package initialization
+│   ├── mask_generator.py         # Mask generation utilities
+│   └── crack_analysis.py         # Analysis functions
+├── metal_resnet+unet.ipynb       # Model training notebook
+├── app.py                        # Streamlit web application
+├── Dockerfile                    # Docker containerization
+├── requirements.txt              # Python dependencies
 ├── model/
-│   └── best_modelv2(100ep).pth   # Pre-trained UNet model weights
-├── MetalCrack_Dataset/            # Training/validation dataset
+│   └── best_modelv2(100ep).pth  # Pre-trained UNet model weights
+├── MetalCrack_Dataset/           # Training/validation dataset
 │   ├── images/
-│   │   ├── train/                 # Training images
-│   │   └── val/                   # Validation images
+│   │   ├── train/                # Training images
+│   │   └── val/                  # Validation images
 │   └── masks/
-│       ├── train/                 # Training masks
-│       └── val/                   # Validation masks
-└── README.md                      # This file
+│       ├── train/                # Training masks
+│       └── val/                  # Validation masks
+└── README.md                     # This file
 ```
 
 ## 🔧 Installation
@@ -73,12 +77,63 @@ This project provides an end-to-end pipeline for:
 
 ## 🚀 Quick Start
 
-### 1. Training the Model
+### Option 1: Run with Streamlit (Recommended for UI)
+
+**Step 1: Install dependencies**
+```bash
+pip install -r requirements.txt
+```
+
+**Step 2: Run Streamlit app**
+```bash
+streamlit run app.py
+```
+
+The app will open at: `http://localhost:8501`
+
+**Features:**
+- Upload metal surface images
+- Adjust confidence threshold
+- View real-time segmentation masks
+- Get instant measurements (length, width)
+- Download analysis reports
+
+---
+
+### Option 2: Run with Docker (One Command)
+
+**Build and run:**
+```bash
+# Build the Docker image
+docker build -t metal-crack-detection .
+
+# Run the app
+docker run -p 8501:8501 \
+  -v $(pwd)/MetalCrack_Dataset:/app/MetalCrack_Dataset:ro \
+  -v $(pwd)/model:/app/model:ro \
+  metal-crack-detection
+```
+
+Then access: `http://localhost:8501`
+
+**Windows users:**
+```bash
+docker run -p 8501:8501 ^
+  -v %CD%\MetalCrack_Dataset:/app/MetalCrack_Dataset:ro ^
+  -v %CD%\model:/app/model:ro ^
+  metal-crack-detection
+```
+
+---
+
+### Option 3: Python Script (Programmatic Usage)
+
+**1. Training the Model(Retrain with your dataset)** 
 
 Open `metal_resnet+unet.ipynb` and follow these steps:
 
 ```python
-# Load dataset
+# Load dataset ##Put your dataset here for custom training 
 train_images, train_masks = load_pairs(
     "MetalCrack_Dataset/images/train",
     "MetalCrack_Dataset/masks/train"
@@ -95,10 +150,10 @@ train_images, train_masks = load_pairs(
 - Early stopping with 10-epoch patience
 - Automatic model checkpointing
 
-### 2. Generating Masks for New Images
+**2. Generating Masks for New Images**
 
 ```python
-from mask_generator import generate_mask, get_test_transform
+from metal_resnet import generate_mask, get_test_transform
 import torch
 
 # Load model
@@ -116,10 +171,10 @@ pred_binary, pred_confidence, image = generate_mask(
 )
 ```
 
-### 3. Analyzing Crack Properties
+**3. Analyzing Crack Properties**
 
 ```python
-from crack_analysis import analyze_crack_mask
+from metal_resnet import analyze_crack_mask
 
 # Analyze the generated mask
 results = analyze_crack_mask(
@@ -128,6 +183,8 @@ results = analyze_crack_mask(
     min_component_size=10          # Minimum crack component size
 )
 ```
+
+
 
 ## 📊 Output Metrics
 
@@ -221,8 +278,7 @@ Sigmoid activation → Binary mask
 ```python
 import cv2
 import torch
-from mask_generator import generate_mask, get_test_transform
-from crack_analysis import analyze_crack_mask
+from metal_resnet import generate_mask, analyze_crack_mask, get_test_transform
 
 # Setup
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -258,4 +314,3 @@ The model is evaluated using:
 Typical performance on validation set:
 - Dice Score: ~0.85-0.90
 - IoU: ~0.75-0.85
-
